@@ -36,7 +36,7 @@ accountant in the audience will physically react.
   └──────────────┘                       │ every write         ▼
                                          ▼              ┌───────────────┐
   ┌──────────────┐   read/write  ┌───────────────┐     │  Policy Gate  │
-  │  Xero  ◀─────┼──────────────▶│  Xero MCP     │◀────│  6 guards     │
+  │  Xero  ◀─────┼──────────────▶│  Xero MCP     │◀────│  7 guards     │
   │  (your org)  │   (invoices,  │  Server       │     │  ALLOW/HOLD/  │
   └──────────────┘    bills,     └───────────────┘     │  BLOCK        │
                       payments)                        └───────┬───────┘
@@ -130,7 +130,7 @@ it's a point in your favour: you thought about production, not just the demo.
 | `scorer.py` | Loads the model, scores live Xero invoices. |
 | `train_payment_model.py` | Trains the model on the IBM dataset; saves `payment_model.joblib`. |
 | `server.py` | FastAPI: serves the dashboard + `/api/state`, `/api/proposals`, `/api/execute`. |
-| `payment_model.joblib` | The trained model. |
+| `payment_model.joblib` | The trained model — **generated** by `train_payment_model.py`, not committed (regenerate after cloning). |
 | `model_output.json` | Metrics + per-client scores (keeps app & backend in sync). |
 
 ---
@@ -139,16 +139,22 @@ it's a point in your favour: you thought about production, not just the demo.
 
 ### A. Offline demo (30 seconds — do this first)
 Just open `runway.html` in a browser. Click **▶ Run autopilot** in the Autonomy
-console and watch the gate work. Everything is live-computed in the page.
+console and watch the gate work. Everything is live-computed in the page — no
+setup, no model file needed.
 
-Backend logic without a browser:
+**Windows one-click:** double-click `run.bat` — it builds the environment on
+first run, then gives you a menu (web app / agent / tests / open dashboard).
+
+Backend logic without a browser (the model file is regenerated locally, so it
+always matches your library versions):
 ```bash
-pip install xgboost scikit-learn pandas numpy joblib
-python train_payment_model.py     # needs the IBM CSV as ar.csv (link below)
+pip install -r requirements.txt
+curl -L -o ar.csv "https://raw.githubusercontent.com/pthiagu2/DataMining/master/WA_Fn-UseC_-Accounts-Receivable.csv"
+python train_payment_model.py     # builds payment_model.joblib from the dataset
 python runway_agent.py            # prints proposals + gate verdicts
+python -m pytest test_gate.py -v  # 16 red-team attacks, all caught
 ```
-Dataset: `WA_Fn-UseC_-Accounts-Receivable.csv` (IBM Late Payment Histories) —
-mirrored on GitHub / Kaggle. Save it as `ar.csv`.
+Dataset: `WA_Fn-UseC_-Accounts-Receivable.csv` (IBM Late Payment Histories).
 
 ### B. Live Xero (the hackathon build)
 1. Create a free Xero account, switch to the **Demo Company** (pre-loaded data).
