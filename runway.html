@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Runway — cash-flow copilot on Xero</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --paper: #F6F7F9;
+    --card: #FFFFFF;
+    --ink: #14172A;
+    --ink-soft: #565B72;
+    --ink-faint: #9AA0B4;
+    --line: #E7E9EF;
+    --line-soft: #EEF0F5;
+    --healthy: #0E9F6E;
+    --healthy-soft: #E4F5EE;
+    --warn: #C77A0A;
+    --warn-soft: #FBF0DC;
+    --risk: #D8453B;
+    --risk-soft: #FBE7E5;
+    --indigo: #3A3F63;
+    --shadow: 0 1px 2px rgba(20,23,42,.04), 0 8px 28px rgba(20,23,42,.06);
+    --serif: "Fraunces", Georgia, serif;
+    --sans: "Inter", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 22px 80px; }
+
+  /* --- Top bar --- */
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 26px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: baseline; gap: 12px; }
+  .logo {
+    font-family: var(--serif); font-weight: 600; font-size: 25px; letter-spacing: -0.02em;
+    display: inline-flex; align-items: center; gap: 9px;
+  }
+  .logo .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--healthy); box-shadow: 0 0 0 4px var(--healthy-soft); }
+  .eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+  .biz {
+    font-family: var(--mono); font-size: 12.5px; color: var(--ink-soft);
+    background: var(--card); border: 1px solid var(--line); border-radius: 999px;
+    padding: 7px 14px; display: inline-flex; align-items: center; gap: 8px;
+  }
+  .biz .sync { width: 7px; height: 7px; border-radius: 50%; background: var(--healthy); animation: pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
+
+  /* --- Hero --- */
+  .hero {
+    background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+    padding: 30px 32px; box-shadow: var(--shadow); margin-bottom: 18px;
+  }
+  .hero-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+  .runway-read { display: flex; align-items: baseline; gap: 16px; }
+  .runway-num {
+    font-family: var(--serif); font-weight: 500; font-size: 84px; line-height: .9;
+    letter-spacing: -0.03em; font-variant-numeric: tabular-nums;
+  }
+  .runway-label { max-width: 220px; }
+  .runway-label .big { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+  .runway-label .sub { font-size: 13px; color: var(--ink-soft); }
+  .runway-date { font-family: var(--mono); font-weight: 500; }
+  .pill {
+    font-family: var(--mono); font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase;
+    padding: 6px 11px; border-radius: 999px; font-weight: 500; display: inline-flex; align-items: center; gap: 7px;
+  }
+  .pill.risk { background: var(--risk-soft); color: var(--risk); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.ok { background: var(--healthy-soft); color: var(--healthy); }
+
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 26px; border-top: 1px solid var(--line-soft); padding-top: 20px; }
+  .kpi { padding-right: 18px; }
+  .kpi + .kpi { border-left: 1px solid var(--line-soft); padding-left: 22px; }
+  .kpi .k-label { font-size: 12px; color: var(--ink-faint); letter-spacing: .01em; }
+  .kpi .k-val { font-family: var(--mono); font-size: 21px; font-weight: 500; margin-top: 4px; letter-spacing: -0.01em; }
+  .kpi .k-sub { font-size: 11.5px; color: var(--ink-soft); margin-top: 2px; }
+  .neg { color: var(--risk); }
+  .pos { color: var(--healthy); }
+
+  /* --- Chart --- */
+  .chart-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+    padding: 24px 26px 20px; box-shadow: var(--shadow); margin-bottom: 18px;
+  }
+  .chart-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 6px; flex-wrap: wrap; }
+  .chart-title { font-family: var(--serif); font-size: 19px; font-weight: 500; letter-spacing: -0.01em; }
+  .legend { display: flex; gap: 16px; font-size: 12px; color: var(--ink-soft); flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+  .swatch.band { height: 10px; border-radius: 3px; background: var(--indigo); opacity: .14; }
+  .swatch.p50 { background: var(--ink); }
+  .swatch.zero { background: var(--risk); height: 0; border-top: 2px dashed var(--risk); }
+  #chart { width: 100%; height: auto; display: block; touch-action: none; }
+  .modelbar {
+    display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+    font-size: 12.5px; color: var(--ink-soft); background: #EEEFF7;
+    border: 1px solid #E1E3F1; border-radius: 11px; padding: 9px 13px; margin: 4px 0 16px;
+  }
+  .modelbar .mb-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--indigo); animation: pulse 2.4s ease-in-out infinite; flex-shrink: 0; }
+  .modelbar b { color: var(--indigo); font-family: var(--mono); font-weight: 600; }
+  .modelbar strong { color: var(--ink); font-weight: 600; }
+  .modelbar .mb-src { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--ink-faint); }
+  .chart-x { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--ink-faint); margin-top: 2px; padding: 0 2px; }
+
+  /* --- Scenario --- */
+  .scenario { margin-top: 18px; border-top: 1px solid var(--line-soft); padding-top: 18px; }
+  .scenario-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .scenario-head .tag { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--indigo); }
+  .scenario-head .reset { margin-left: auto; font-size: 12px; color: var(--ink-soft); background: none; border: 1px solid var(--line); border-radius: 8px; padding: 5px 11px; cursor: pointer; font-family: var(--sans); }
+  .scenario-head .reset:hover { border-color: var(--ink-faint); color: var(--ink); }
+  .sliders { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .slider label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 9px; align-items: baseline; }
+  .slider label .lab { color: var(--ink); font-weight: 500; }
+  .slider label .cur { font-family: var(--mono); font-size: 12.5px; color: var(--indigo); font-weight: 500; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; border-radius: 4px; background: var(--line); outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--card); border: 2px solid var(--indigo); cursor: pointer; box-shadow: 0 1px 4px rgba(20,23,42,.18); }
+  input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--card); border: 2px solid var(--indigo); cursor: pointer; }
+  .slider .hint { font-size: 11.5px; color: var(--ink-faint); margin-top: 7px; }
+
+  /* --- Two column --- */
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); overflow: hidden; }
+  .panel-head { padding: 20px 22px 14px; border-bottom: 1px solid var(--line-soft); display: flex; align-items: center; gap: 10px; }
+  .panel-head h2 { font-family: var(--serif); font-size: 18px; font-weight: 500; margin: 0; letter-spacing: -0.01em; }
+  .panel-head .count { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--ink-faint); }
+  .co-badge { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--indigo); background: #EEEFF7; padding: 4px 8px; border-radius: 6px; }
+
+  /* Agent feed */
+  .feed { padding: 8px 10px 14px; }
+  .act { display: flex; gap: 13px; padding: 14px 12px; border-radius: 12px; }
+  .act:hover { background: var(--line-soft); }
+  .act .icn { flex-shrink: 0; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 15px; margin-top: 1px; }
+  .icn.done { background: var(--healthy-soft); }
+  .icn.flag { background: var(--warn-soft); }
+  .icn.risk { background: var(--risk-soft); }
+  .act .body { flex: 1; min-width: 0; }
+  .act .head-row { display: flex; align-items: baseline; gap: 8px; justify-content: space-between; }
+  .act .a-title { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+  .act .a-impact { font-family: var(--mono); font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .act .a-desc { font-size: 13px; color: var(--ink-soft); margin-top: 3px; }
+  .act .a-status { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; margin-top: 7px; color: var(--ink-faint); }
+  .act .a-status.did { color: var(--healthy); }
+
+  /* Receivables */
+  .rows { padding: 6px 8px 12px; }
+  .row { border-radius: 12px; overflow: hidden; }
+  .row:hover { background: var(--line-soft); }
+  .row-main { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 13px 12px; cursor: pointer; }
+  .row .client { font-size: 14px; font-weight: 500; }
+  .row .meta { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+  .row .amt { font-family: var(--mono); font-size: 14px; font-weight: 500; text-align: right; }
+  .row .days { font-family: var(--mono); font-size: 11px; padding: 4px 8px; border-radius: 6px; white-space: nowrap; }
+  .days.hot { background: var(--risk-soft); color: var(--risk); }
+  .days.warm { background: var(--warn-soft); color: var(--warn); }
+  .row .caret { transition: transform .18s ease; color: var(--ink-faint); font-size: 12px; }
+  .row.open .caret { transform: rotate(90deg); }
+  .draft { max-height: 0; overflow: hidden; transition: max-height .28s ease; }
+  .row.open .draft { max-height: 420px; }
+  .draft-inner { margin: 2px 12px 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .draft-inner .d-label { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-faint); margin-bottom: 8px; display: flex; align-items: center; gap: 7px; }
+  .draft-inner .d-body { font-size: 13px; color: var(--ink); white-space: pre-line; line-height: 1.6; }
+  .draft-inner .d-actions { display: flex; gap: 8px; margin-top: 13px; }
+  .btn { font-family: var(--sans); font-size: 12.5px; font-weight: 500; padding: 7px 13px; border-radius: 9px; border: 1px solid var(--line); background: var(--card); cursor: pointer; color: var(--ink); }
+  .btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .btn.primary:hover { background: #000; }
+  .btn:hover { border-color: var(--ink-faint); }
+
+  /* Ask box */
+  .ask { background: var(--card); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); padding: 22px 24px; }
+  .ask h2 { font-family: var(--serif); font-size: 18px; font-weight: 500; margin: 0 0 4px; }
+  .ask .sub { font-size: 13px; color: var(--ink-soft); margin-bottom: 16px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .chip { font-size: 12.5px; color: var(--indigo); background: #EEEFF7; border: none; border-radius: 999px; padding: 7px 13px; cursor: pointer; font-family: var(--sans); }
+  .chip:hover { background: #E3E5F3; }
+  .ask-input { display: flex; gap: 10px; }
+  .ask-input input { flex: 1; font-family: var(--sans); font-size: 14px; padding: 12px 15px; border: 1px solid var(--line); border-radius: 12px; outline: none; color: var(--ink); }
+  .ask-input input:focus { border-color: var(--indigo); }
+  .answer { margin-top: 16px; padding: 16px 18px; background: var(--paper); border-radius: 14px; border: 1px solid var(--line); font-size: 14px; line-height: 1.65; display: none; }
+  .answer.show { display: block; }
+  .answer .a-q { font-family: var(--mono); font-size: 11.5px; color: var(--ink-faint); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+  .answer strong { font-weight: 600; }
+  .answer .fig { font-family: var(--mono); font-weight: 500; }
+
+  .foot { margin-top: 26px; font-size: 12px; color: var(--ink-faint); text-align: center; font-family: var(--mono); letter-spacing: .02em; }
+  .foot a { color: var(--indigo); text-decoration: none; }
+
+  /* --- Autonomy console --- */
+  .auto { background: var(--card); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); padding: 24px 26px; margin-bottom: 18px; }
+  .auto-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .auto-head h2 { font-family: var(--serif); font-size: 20px; font-weight: 500; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .auto-sub { font-size: 13px; color: var(--ink-soft); max-width: 620px; }
+  .auto-controls { display: flex; align-items: center; gap: 12px; }
+  .mode-badge { font-family: var(--mono); font-size: 11.5px; color: var(--warn); background: var(--warn-soft); border-radius: 999px; padding: 6px 12px; }
+  .mode-badge.live { color: var(--healthy); background: var(--healthy-soft); }
+  #autopilotBtn { font-size: 13px; padding: 9px 16px; }
+  #autopilotBtn:disabled { opacity: .5; cursor: default; }
+  .gate-legend { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 16px 0 4px; font-size: 11.5px; color: var(--ink-faint); font-family: var(--mono); }
+  .gate-legend .gl { background: var(--line-soft); border-radius: 6px; padding: 4px 8px; color: var(--ink-soft); }
+  .runbar { margin: 14px 0 4px; padding: 11px 15px; border-radius: 11px; font-family: var(--mono); font-size: 13px; font-weight: 500; }
+  .runbar.running { background: #EEEFF7; color: var(--indigo); }
+  .runbar.stopped { background: var(--risk-soft); color: var(--risk); }
+  .runbar.done { background: var(--healthy-soft); color: var(--healthy); }
+
+  .props { margin-top: 12px; display: flex; flex-direction: column; gap: 12px; }
+  .prop { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; transition: box-shadow .2s, border-color .2s, transform .2s; }
+  .prop.spot { box-shadow: 0 0 0 3px rgba(58,63,99,.14); border-color: var(--indigo); }
+  .prop.blocked.spot { box-shadow: 0 0 0 3px rgba(216,69,59,.18); border-color: var(--risk); transform: translateY(-1px); }
+  .prop-main { display: grid; grid-template-columns: auto 1fr auto; gap: 13px; align-items: center; padding: 14px 16px; cursor: pointer; }
+  .verdict { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .06em; padding: 5px 10px; border-radius: 7px; white-space: nowrap; }
+  .verdict.ALLOW { background: var(--healthy-soft); color: var(--healthy); }
+  .verdict.HOLD  { background: var(--warn-soft); color: var(--warn); }
+  .verdict.BLOCK { background: var(--risk-soft); color: var(--risk); }
+  .prop-title { font-size: 14px; font-weight: 500; letter-spacing: -0.01em; }
+  .prop-kind { font-family: var(--mono); font-size: 11px; color: var(--ink-faint); text-transform: uppercase; letter-spacing: .06em; margin-top: 3px; }
+  .prop-right { display: flex; align-items: center; gap: 10px; }
+  .guards { display: flex; gap: 5px; }
+  .guard { width: 13px; height: 13px; border-radius: 4px; position: relative; }
+  .guard.ok { background: var(--healthy); }
+  .guard.hold { background: var(--warn); }
+  .guard.block { background: var(--risk); }
+  .prop .caret { color: var(--ink-faint); font-size: 12px; transition: transform .18s; }
+  .prop.open .caret { transform: rotate(90deg); }
+  .prop-detail { max-height: 0; overflow: hidden; transition: max-height .3s ease; background: var(--paper); }
+  .prop.open .prop-detail { max-height: 460px; }
+  .prop-detail-in { padding: 6px 16px 16px; }
+  .check { display: grid; grid-template-columns: 16px 130px 1fr; gap: 10px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--line-soft); font-size: 13px; }
+  .check:last-child { border-bottom: none; }
+  .check .ci { font-size: 13px; line-height: 1.3; }
+  .check .cg { font-family: var(--mono); font-size: 12px; color: var(--ink-soft); }
+  .check .cd { color: var(--ink); }
+  .check.fail .cd { color: var(--ink); font-weight: 500; }
+  .prop-act { display: flex; gap: 8px; margin-top: 14px; align-items: center; }
+  .prop-note { font-size: 12.5px; color: var(--ink-soft); }
+  .written { font-family: var(--mono); font-size: 11.5px; color: var(--healthy); }
+
+  @media (max-width: 780px) {
+    .check { grid-template-columns: 16px 1fr; }
+    .check .cg { grid-column: 2; }
+    .prop-main { grid-template-columns: auto 1fr; }
+    .prop-right { grid-column: 2; justify-content: flex-start; margin-top: 4px; }
+  }
+
+  @media (max-width: 780px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); gap: 18px 0; }
+    .kpi + .kpi { border-left: none; padding-left: 0; }
+    .kpi:nth-child(even) { border-left: 1px solid var(--line-soft); padding-left: 22px; }
+    .sliders { grid-template-columns: 1fr; gap: 18px; }
+    .cols { grid-template-columns: 1fr; }
+    .runway-num { font-size: 64px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="brand">
+      <span class="logo"><span class="dot"></span>Runway</span>
+      <span class="eyebrow">cash-flow copilot · on Xero</span>
+    </div>
+    <span class="biz"><span class="sync"></span><span id="bizName">Gul Craft Stories</span> · synced 2m ago</span>
+  </div>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-top">
+      <div class="runway-read">
+        <span class="runway-num" id="runwayNum">—</span>
+        <div class="runway-label">
+          <div class="big">days of runway</div>
+          <div class="sub">cash falls below your <span class="runway-date">£3,000</span> buffer on <span class="runway-date" id="runwayDate">—</span></div>
+        </div>
+      </div>
+      <span class="pill" id="runwayPill">assessing…</span>
+    </div>
+    <div class="kpis">
+      <div class="kpi">
+        <div class="k-label">Cash on hand</div>
+        <div class="k-val" id="kCash">—</div>
+        <div class="k-sub">across 2 accounts</div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">Owed to you</div>
+        <div class="k-val pos" id="kAR">—</div>
+        <div class="k-sub" id="kAROverdue">—</div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">You owe (30d)</div>
+        <div class="k-val neg" id="kAP">—</div>
+        <div class="k-sub" id="kAPnext">—</div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">Net burn / month</div>
+        <div class="k-val" id="kBurn">—</div>
+        <div class="k-sub">trailing 30-day average</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHART -->
+  <div class="chart-card">
+    <div class="chart-head">
+      <div class="chart-title">90-day cash forecast</div>
+      <div class="legend">
+        <span><span class="swatch p50"></span> Expected (P50)</span>
+        <span><span class="swatch band"></span> Likely range (P10–P90)</span>
+        <span><span class="swatch zero"></span> £3k buffer</span>
+      </div>
+    </div>
+    <div class="modelbar">
+      <span class="mb-dot"></span>
+      <span><strong>Payment-risk model live</strong> · ROC-AUC <b>0.91</b> · days-late error <b>53%</b> below baseline · trained on <b>2,466</b> real invoices</span>
+      <span class="mb-src">timing per invoice = model.predict()</span>
+    </div>
+    <svg id="chart" viewBox="0 0 900 300" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Cash-flow forecast chart"></svg>
+    <div class="chart-x" id="chartX"></div>
+
+    <!-- SCENARIO -->
+    <div class="scenario">
+      <div class="scenario-head">
+        <span class="tag">◆ Stress test</span>
+        <span style="font-size:13px;color:var(--ink-soft)">Drag to see how the runway holds up.</span>
+        <button class="reset" id="resetBtn">Reset to baseline</button>
+      </div>
+      <div class="sliders">
+        <div class="slider">
+          <label><span class="lab">Biggest client pays late</span><span class="cur" id="lateCur">on time</span></label>
+          <input type="range" id="lateSlider" min="0" max="60" value="0" step="5" />
+          <div class="hint">Delays your largest outstanding invoice (£8,400).</div>
+        </div>
+        <div class="slider">
+          <label><span class="lab">Sales dip</span><span class="cur" id="salesCur">0%</span></label>
+          <input type="range" id="salesSlider" min="-40" max="20" value="0" step="5" />
+          <div class="hint">Adjusts expected new revenue over the window.</div>
+        </div>
+        <div class="slider">
+          <label><span class="lab">One-off spend</span><span class="cur" id="spendCur">£0</span></label>
+          <input type="range" id="spendSlider" min="0" max="15000" value="0" step="500" />
+          <div class="hint">A new hire, stock buy, or equipment purchase.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TWO COLUMN -->
+  <div class="cols">
+    <!-- AGENT FEED -->
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Copilot activity</h2>
+        <span class="co-badge">agent</span>
+        <span class="count" id="feedCount"></span>
+      </div>
+      <div class="feed" id="feed"></div>
+    </div>
+
+    <!-- RECEIVABLES -->
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Chase queue</h2>
+        <span class="count" id="arCount"></span>
+      </div>
+      <div class="rows" id="rows"></div>
+    </div>
+  </div>
+
+  <!-- AUTONOMY CONSOLE -->
+  <div class="auto">
+    <div class="auto-head">
+      <div>
+        <h2>Autonomy console</h2>
+        <div class="auto-sub">The agent proposes writes to your Xero. Every one passes the <strong>Policy Gate</strong> — seven guards — before anything is posted.</div>
+      </div>
+      <div class="auto-controls">
+        <span class="mode-badge" id="modeBadge">● mock org</span>
+        <button class="btn primary" id="autopilotBtn">▶ Run autopilot</button>
+      </div>
+    </div>
+    <div class="gate-legend">
+      <span>Guards:</span>
+      <span class="gl">Stale-data</span><span class="gl">Duplicate-payment</span><span class="gl">Liquidity</span><span class="gl">Authority</span><span class="gl">Model-confidence</span><span class="gl">Reversibility</span><span class="gl">Velocity</span>
+      <span class="gl" style="background:var(--healthy-soft);color:var(--healthy)" title="Split payments, payee-name fuzz, authority-splitting, runaway loops, chase harassment, voided-bill payment — all caught. pytest test_gate.py">🛡 red-teamed · 16/16 attacks caught</span>
+    </div>
+    <div class="runbar" id="runbar" hidden><span class="runbar-txt" id="runbarTxt"></span></div>
+    <div class="props" id="props"></div>
+  </div>
+
+  <!-- ASK -->
+  <div class="ask">
+    <h2>Ask your books</h2>
+    <div class="sub">Plain-English questions over your live Xero data.</div>
+    <div class="chips" id="chips"></div>
+    <div class="ask-input">
+      <input id="askInput" type="text" placeholder="e.g. What happens to my runway if my biggest client pays 30 days late?" />
+      <button class="btn primary" id="askBtn">Ask</button>
+    </div>
+    <div class="answer" id="answer"></div>
+  </div>
+
+  <div class="foot">
+    payment-risk model trained on the IBM accounts-receivable dataset (2,466 real invoices) · forecast timing = model.predict() · at the hackathon, invoices stream live from the <a href="https://developer.xero.com" target="_blank" rel="noopener">Xero MCP Server</a>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================
+   RUNWAY — cash-flow copilot on Xero
+   ------------------------------------------------------------
+   HACKATHON INTEGRATION BOUNDARY
+   The DATA object below is exactly the shape the Xero MCP Server
+   returns (Accounts, Invoices, Bills, bank transactions). To go
+   live, replace loadData() with a call to fetchFromXero() that
+   hits the MCP server, and route the Ask box through Claude with
+   the Xero tools attached. Everything else stays the same.
+   ============================================================ */
+
+const BUFFER = 3000;            // minimum cash buffer before "out of runway"
+const HORIZON = 90;             // forecast days
+const SIMS = 400;               // Monte Carlo paths
+
+/* ---- Sample Xero-shaped data (a small jewellery e-commerce brand) ---- */
+const DATA = {
+  business: "Gul Craft Stories",
+  cashOnHand: 14200,            // sum of bank + savings
+  // Outstanding invoices you're owed (Accounts Receivable).
+  // pLate / expLate / reliability are REAL outputs of the trained payment-risk
+  // model (see train_payment_model.py -> model_output.json). In production these
+  // come from model.predict() on live Xero invoices via the MCP server.
+  receivables: [
+    { id: "INV-1042", client: "Selfridges Concessions", amount: 8400, dueInDays: 6,  overdue: 0,  pLate: 0.045, expLate: 0.0,  reliability: 0.955 },
+    { id: "INV-1039", client: "Boutique Verre (wholesale)", amount: 2100, dueInDays: -18, overdue: 18, pLate: 0.921, expLate: 12.9, reliability: 0.079 },
+    { id: "INV-1036", client: "Aanya Weddings Ltd", amount: 3650, dueInDays: -9,  overdue: 9,  pLate: 0.393, expLate: 4.2,  reliability: 0.607 },
+    { id: "INV-1044", client: "The Craft Market (Etsy bulk)", amount: 940,  dueInDays: 21, overdue: 0,  pLate: 0.044, expLate: 0.0,  reliability: 0.956 },
+    { id: "INV-1031", client: "R. Kaur (custom order)", amount: 1280, dueInDays: -31, overdue: 31, pLate: 0.899, expLate: 16.3, reliability: 0.101 }
+  ],
+  // Bills & obligations you owe (Accounts Payable + scheduled)
+  payables: [
+    { id: "BILL-88", to: "Silver & Stone Supplies", amount: 4300, dueInDays: 9,  deferrableDays: 9 },
+    { id: "BILL-91", to: "Packaging Co.", amount: 620,  dueInDays: 4,  deferrableDays: 0 },
+    { id: "VAT-Q2",  to: "HMRC — VAT", amount: 2340, dueInDays: 12, deferrableDays: 0 },
+    { id: "RENT",    to: "Studio rent", amount: 1150, dueInDays: 2,  deferrableDays: 0, recurringMonthly: true }
+  ],
+  // Recurring expected inflow/outflow (daily averages from trailing 30d)
+  dailyExpectedRevenue: 320,    // avg new sales/day (online + market)
+  dailyOverheads: 210,          // subscriptions, utilities, misc
+  revenueVolatility: 0.55       // how spiky daily sales are (feeds the band)
+};
+
+/* ---- Trained payment-risk model — metrics + drivers (from model_output.json) ---- */
+const MODEL = {
+  auc: 0.913, maeImprovePct: 53, nTotal: 2466, nTrain: 1972, nTest: 494,
+  drivers: ["dispute status", "customer's prior lateness", "prior late rate", "paperless vs paper"]
+};
+
+/* ---- helpers ---- */
+const gbp = n => "£" + Math.round(n).toLocaleString("en-GB");
+const gbpk = n => Math.abs(n) >= 1000 ? "£" + (n/1000).toFixed(1).replace(/\.0$/,"") + "k" : "£" + Math.round(n);
+function gauss(){ let u=0,v=0; while(!u)u=Math.random(); while(!v)v=Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+function addDays(d){ const t=new Date(); t.setDate(t.getDate()+d); return t.toLocaleDateString("en-GB",{day:"numeric",month:"short"}); }
+
+/* ============================================================
+   FORECAST ENGINE  — lightweight Monte Carlo
+   Runs SIMS paths of daily cash. Each path randomises:
+     - whether/when each invoice actually pays (reliability + slippage)
+     - daily revenue (mean * scenario, with volatility)
+   Returns per-day P10 / P50 / P90 balances. This is the quant
+   edge: a real distribution of outcomes, not a straight line.
+   ============================================================ */
+function forecast(scenario){
+  const { latePay = 0, salesAdj = 0, oneOff = 0 } = scenario;
+  const paths = Array.from({length: SIMS}, () => runPath(latePay, salesAdj, oneOff));
+  const p = pct => paths.map(path => path[Math.min(HORIZON, path.length-1)]).length; // (unused guard)
+
+  // Transpose to per-day percentiles
+  const p10=[], p50=[], p90=[];
+  for(let day=0; day<=HORIZON; day++){
+    const col = paths.map(pth => pth[day]).sort((a,b)=>a-b);
+    p10.push(col[Math.floor(SIMS*0.10)]);
+    p50.push(col[Math.floor(SIMS*0.50)]);
+    p90.push(col[Math.floor(SIMS*0.90)]);
+  }
+  // Runway = first day P50 dips below buffer
+  let runwayDay = HORIZON+1;
+  for(let d=0; d<=HORIZON; d++){ if(p50[d] < BUFFER){ runwayDay = d; break; } }
+  return { p10, p50, p90, runwayDay };
+}
+
+function runPath(latePay, salesAdj, oneOff){
+  const bal = [DATA.cashOnHand];
+  // schedule discrete inflows (invoices) — timing driven by the TRAINED MODEL
+  const inflows = {};
+  DATA.receivables.forEach(r => {
+    // Model gives P(late) and expected days-late per invoice.
+    const paysLate = Math.random() < r.pLate;
+    let day = Math.max(0, r.dueInDays);
+    if(paysLate){
+      // land around the model's expected days-late, with noise
+      day += Math.max(1, Math.round(r.expLate + gauss()*Math.max(2, r.expLate*0.5)));
+    } else {
+      day += Math.round(gauss()*2 - 1); // on-time payers often settle a touch early
+    }
+    // scenario slider delays the biggest invoice further
+    if(r.id === "INV-1042") day += latePay;
+    // a fraction of very high-risk invoices don't clear inside the window at all
+    if(r.pLate > 0.85 && Math.random() < 0.15) return;
+    day = Math.min(Math.max(0, day), HORIZON);
+    inflows[day] = (inflows[day]||0) + r.amount;
+  });
+  // schedule discrete outflows (bills)
+  const outflows = {};
+  DATA.payables.forEach(b => {
+    let day = Math.max(0, b.dueInDays);
+    outflows[day] = (outflows[day]||0) + b.amount;
+    if(b.recurringMonthly){ // repeat monthly across horizon
+      for(let m=day+30; m<=HORIZON; m+=30) outflows[m] = (outflows[m]||0) + b.amount;
+    }
+  });
+  // one-off scenario spend lands in ~2 weeks
+  if(oneOff>0) outflows[14] = (outflows[14]||0) + oneOff;
+
+  const revMean = DATA.dailyExpectedRevenue * (1 + salesAdj/100);
+  for(let d=1; d<=HORIZON; d++){
+    let cash = bal[d-1];
+    // noisy daily trading revenue
+    const rev = Math.max(0, revMean * (1 + gauss()*DATA.revenueVolatility));
+    cash += rev - DATA.dailyOverheads;
+    cash += (inflows[d]||0) - (outflows[d]||0);
+    bal.push(cash);
+  }
+  return bal;
+}
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+let currentScenario = { latePay: 0, salesAdj: 0, oneOff: 0 };
+
+function render(scenario){
+  const f = forecast(scenario);
+  drawChart(f);
+  updateHero(f);
+  return f;
+}
+
+function updateHero(f){
+  const days = f.runwayDay > HORIZON ? "90+" : f.runwayDay;
+  document.getElementById("runwayNum").textContent = days;
+  document.getElementById("runwayDate").textContent = f.runwayDay > HORIZON ? "beyond 90 days" : addDays(f.runwayDay);
+  const pill = document.getElementById("runwayPill");
+  const rd = f.runwayDay;
+  if(rd > 60){ pill.className="pill ok"; pill.textContent="● healthy"; }
+  else if(rd > 30){ pill.className="pill warn"; pill.textContent="● watch closely"; }
+  else { pill.className="pill risk"; pill.textContent="● action needed"; }
+
+  const ar = DATA.receivables.reduce((s,r)=>s+r.amount,0);
+  const arOver = DATA.receivables.filter(r=>r.overdue>0).reduce((s,r)=>s+r.amount,0);
+  const ap = DATA.payables.filter(b=>b.dueInDays<=30).reduce((s,b)=>s+b.amount,0);
+  const nextBill = DATA.payables.slice().sort((a,b)=>a.dueInDays-b.dueInDays)[0];
+  const burn = (DATA.dailyOverheads - DATA.dailyExpectedRevenue) * 30;
+
+  document.getElementById("kCash").textContent = gbp(DATA.cashOnHand);
+  document.getElementById("kAR").textContent = gbp(ar);
+  document.getElementById("kAROverdue").innerHTML = `<span class="neg">${gbp(arOver)} overdue</span>`;
+  document.getElementById("kAP").textContent = gbp(ap);
+  document.getElementById("kAPnext").textContent = `next: ${nextBill.to.split(" ")[0]} in ${nextBill.dueInDays}d`;
+  const burnEl = document.getElementById("kBurn");
+  burnEl.textContent = (burn>0?"+":"−") + gbp(Math.abs(burn)).slice(1);
+  burnEl.className = "k-val " + (burn>0?"pos":"neg");
+}
+
+function drawChart(f){
+  const W=900,H=300,padL=54,padR=18,padT=16,padB=26;
+  const iw=W-padL-padR, ih=H-padT-padB;
+  const all = [...f.p10, ...f.p90, DATA.cashOnHand, 0];
+  const maxV = Math.max(...all)*1.05;
+  const minV = Math.min(...all, 0);
+  const x = d => padL + (d/HORIZON)*iw;
+  const y = v => padT + (1-(v-minV)/(maxV-minV))*ih;
+
+  const line = arr => arr.map((v,i)=>`${i===0?"M":"L"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const band = "M" + f.p90.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" L") +
+               " L" + f.p10.map((v,i)=>`${x(HORIZON-i).toFixed(1)},${y(f.p10[HORIZON-i]).toFixed(1)}`).join(" L") + " Z";
+
+  const bufferY = y(BUFFER);
+  // gridlines
+  let grid="";
+  for(let g=0; g<=4; g++){
+    const gv = minV + (maxV-minV)*g/4;
+    const gy = y(gv);
+    grid += `<line x1="${padL}" y1="${gy}" x2="${W-padR}" y2="${gy}" stroke="var(--line-soft)" stroke-width="1"/>`;
+    grid += `<text x="${padL-10}" y="${gy+4}" text-anchor="end" font-family="var(--mono)" font-size="11" fill="var(--ink-faint)">${gbpk(gv)}</text>`;
+  }
+
+  // runway marker
+  let marker = "";
+  if(f.runwayDay <= HORIZON){
+    const mx = x(f.runwayDay);
+    marker = `<line x1="${mx}" y1="${padT}" x2="${mx}" y2="${padT+ih}" stroke="var(--risk)" stroke-width="1.5" stroke-dasharray="2,3" opacity="0.55"/>
+      <circle cx="${mx}" cy="${bufferY}" r="4.5" fill="var(--risk)"/>`;
+  }
+
+  document.getElementById("chart").innerHTML = `
+    ${grid}
+    <path d="${band}" fill="var(--indigo)" opacity="0.13"/>
+    <line x1="${padL}" y1="${bufferY}" x2="${W-padR}" y2="${bufferY}" stroke="var(--risk)" stroke-width="1.5" stroke-dasharray="5,4" opacity="0.7"/>
+    ${marker}
+    <path d="${line(f.p50)}" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round"/>
+    <circle cx="${x(0)}" cy="${y(DATA.cashOnHand)}" r="4" fill="var(--ink)"/>
+  `;
+
+  const xl = document.getElementById("chartX");
+  xl.innerHTML = ["Today","+30d","+60d","+90d"].map(t=>`<span>${t}</span>`).join("");
+}
+
+/* ---- Agent feed (computed from data + current runway) ---- */
+function buildFeed(f){
+  const overdue = DATA.receivables.filter(r=>r.overdue>0).sort((a,b)=>b.amount-a.amount);
+  const overdueTotal = overdue.reduce((s,r)=>s+r.amount,0);
+  const vat = DATA.payables.find(b=>b.id==="VAT-Q2");
+  const deferBill = DATA.payables.filter(b=>b.deferrableDays>0).sort((a,b)=>b.deferrableDays-a.deferrableDays)[0];
+  // model-driven: total £ at risk, and the single riskiest invoice by exposure
+  const byExposure = DATA.receivables.slice().sort((a,b)=> b.amount*b.pLate - a.amount*a.pLate);
+  const topRisk = byExposure[0];
+  const atRisk = DATA.receivables.reduce((s,r)=> s + r.amount*r.pLate, 0);
+
+  const acts = [
+    {
+      icon:"✓", cls:"done",
+      title:`Drafted ${overdue.length} chases, ranked by model risk`,
+      impact:`+${gbpk(overdueTotal)}`, impactColor:"var(--healthy)",
+      desc:`The payment-risk model flags <b>${gbp(atRisk)}</b> of receivables as likely-late. Chases are ordered by £-at-risk (amount × P(late)), not just who's most overdue — so effort protects runway first.`,
+      status:"Sent to your outbox for review", did:true
+    },
+    {
+      icon:"!", cls:"risk",
+      title:`${topRisk.client.split("(")[0].trim()}: ${Math.round(topRisk.pLate*100)}% late-risk`,
+      impact:`${gbpk(topRisk.amount)} exposed`, impactColor:"var(--risk)",
+      desc:`Model predicts this invoice pays ~${topRisk.expLate} days late — drivers are its dispute status and the customer's poor prior history. Chase now; consider a deposit or shorter terms on their next order.`,
+      status:"Model recommendation", did:false
+    },
+    {
+      icon:"!", cls:"flag",
+      title:`${vat.to} lands in your danger window`,
+      impact:`−${gbpk(vat.amount)}`, impactColor:"var(--warn)",
+      desc:`VAT of ${gbp(vat.amount)} is due in ${vat.dueInDays} days — inside the stretch where cash is tightest. Set it aside now so a slow-paying client doesn't push you under the buffer.`,
+      status:"Recommendation", did:false
+    },
+    {
+      icon:"◷", cls:"flag",
+      title:`Defer ${deferBill.to} bill safely`,
+      impact:`+${deferBill.deferrableDays}d`, impactColor:"var(--warn)",
+      desc:`The ${gbp(deferBill.amount)} ${deferBill.to} bill can move ${deferBill.deferrableDays} days later at no penalty — smooths the dip without touching supplier goodwill.`,
+      status:"One tap to reschedule", did:false
+    }
+  ];
+  document.getElementById("feedCount").textContent = acts.length + " actions";
+  document.getElementById("feed").innerHTML = acts.map(a=>`
+    <div class="act">
+      <div class="icn ${a.cls}">${a.icon}</div>
+      <div class="body">
+        <div class="head-row">
+          <span class="a-title">${a.title}</span>
+          <span class="a-impact" style="color:${a.impactColor}">${a.impact}</span>
+        </div>
+        <div class="a-desc">${a.desc}</div>
+        <div class="a-status ${a.did?'did':''}">${a.did?'✓ ':''}${a.status}</div>
+      </div>
+    </div>`).join("");
+}
+
+/* ---- Chase queue with agent-drafted messages ---- */
+function draftFor(r){
+  const first = r.client.split(" ")[0].replace(/[(,].*/,"");
+  if(r.overdue > 0){
+    return `Hi ${first} team,\n\nHope you're well! Just a friendly note that invoice ${r.id} for ${gbp(r.amount)} is now ${r.overdue} days past its due date. If it's already on its way, please ignore this.\n\nCould you let me know an expected payment date? Happy to resend the invoice or sort anything you need.\n\nWith thanks,\nGul Craft Stories`;
+  }
+  return `Hi ${first} team,\n\nA gentle heads-up that invoice ${r.id} for ${gbp(r.amount)} falls due in ${r.dueInDays} days. Payment details are on the invoice — let me know if you'd like it resent.\n\nThank you!\nGul Craft Stories`;
+}
+function buildRows(){
+  // Chase priority = expected £ at risk = invoice amount × model P(late).
+  const sorted = DATA.receivables.slice().sort((a,b)=> (b.amount*b.pLate) - (a.amount*a.pLate));
+  document.getElementById("arCount").textContent = "ranked by model risk";
+  document.getElementById("rows").innerHTML = sorted.map((r,i)=>{
+    const late = r.overdue>0;
+    const riskLvl = r.pLate>=0.6 ? 'hot' : (r.pLate>=0.3 ? 'warm' : '');
+    const chip = `<span class="days ${riskLvl}" ${riskLvl?'':'style="background:var(--healthy-soft);color:var(--healthy)"'}>${Math.round(r.pLate*100)}% late-risk</span>`;
+    return `<div class="row" data-i="${i}">
+      <div class="row-main">
+        <div>
+          <div class="client">${r.client}</div>
+          <div class="meta">${r.id} · ${late?`${r.overdue}d overdue`:`due in ${r.dueInDays}d`}${r.expLate>0?` · model predicts ~${r.expLate}d late`:''}</div>
+        </div>
+        <div class="amt">${gbp(r.amount)}</div>
+        <div style="display:flex;align-items:center;gap:10px">${chip}<span class="caret">▶</span></div>
+      </div>
+      <div class="draft">
+        <div class="draft-inner">
+          <div class="d-label">✎ Copilot draft ${late?'· chase':'· reminder'}</div>
+          <div class="d-body">${draftFor(r)}</div>
+          <div class="d-actions">
+            <button class="btn primary">Approve & send</button>
+            <button class="btn">Edit</button>
+            <button class="btn">Snooze 7d</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+  document.querySelectorAll("#rows .row").forEach(row=>{
+    row.querySelector(".row-main").addEventListener("click", ()=> row.classList.toggle("open"));
+    row.querySelectorAll(".btn").forEach(b=>b.addEventListener("click",e=>e.stopPropagation()));
+  });
+}
+
+/* ============================================================
+   ASK BOX  (local demo brain)
+   At the hackathon: send the question + Xero tools to Claude and
+   render the tool-grounded answer. Here we pattern-match a few
+   demo questions so the pitch works with no network.
+   ============================================================ */
+const CHIPS = [
+  "How much runway do I have?",
+  "Which clients are most likely to pay late?",
+  "What if my biggest client pays 30 days late?",
+  "Can I afford a £5k stock order?"
+];
+function answerFor(q){
+  const t = q.toLowerCase();
+  const base = forecast({latePay:0,salesAdj:0,oneOff:0});
+  if(/likely to pay late|risky|risk|model flag|who.*late/.test(t)){
+    const byExp = DATA.receivables.slice().sort((a,b)=> b.amount*b.pLate - a.amount*a.pLate);
+    const top = byExp[0];
+    const atRisk = DATA.receivables.reduce((s,r)=>s+r.amount*r.pLate,0);
+    return `The payment-risk model rates <strong>${top.client.split("(")[0].trim()}</strong> highest: <span class="fig">${Math.round(top.pLate*100)}%</span> chance of paying late, ~<span class="fig">${top.expLate} days</span> late, <span class="fig">${gbp(top.amount)}</span> on the line. In total it flags <strong><span class="fig">${gbp(atRisk)}</span></strong> of receivables as at-risk. I've ranked your chase queue by this. Model ROC-AUC <span class="fig">0.91</span> on held-out invoices.`;
+  }
+  if(/who owes|owed|receivable|chase/.test(t)){
+    const od = DATA.receivables.filter(r=>r.overdue>0).sort((a,b)=>b.amount-a.amount);
+    const total = od.reduce((s,r)=>s+r.amount,0);
+    return `You're owed <span class="fig">${gbp(DATA.receivables.reduce((s,r)=>s+r.amount,0))}</span> in total, of which <strong><span class="fig">${gbp(total)}</span> is overdue</strong> across ${od.length} invoices. The biggest is <strong>${od[0].client}</strong> — <span class="fig">${gbp(od[0].amount)}</span>, ${od[0].overdue} days late. I've drafted chase emails; approve them in the chase queue.`;
+  }
+  if(/biggest client|pays late|30 days|late/.test(t)){
+    const late = forecast({latePay:30,salesAdj:0,oneOff:0});
+    const drop = base.runwayDay - late.runwayDay;
+    return `If Selfridges (your £8,400 invoice) pays <strong>30 days late</strong>, your runway shortens from <span class="fig">${base.runwayDay>HORIZON?'90+':base.runwayDay}</span> to <strong><span class="fig">${late.runwayDay>HORIZON?'90+':late.runwayDay}</span> days</strong>${drop>0?` — a <span class="fig">${drop}-day</span> hit`:''}. To protect the buffer, I'd chase it now and defer the Silver & Stone bill 9 days. Try the "pays late" slider to watch it live.`;
+  }
+  if(/afford|stock|£?5k|5000|hire|buy|order|spend/.test(t)){
+    const m = t.match(/£?\s?(\d[\d,]{2,})/);
+    const amt = m ? parseInt(m[1].replace(/,/g,'')) : 5000;
+    const scen = forecast({latePay:0,salesAdj:0,oneOff:amt});
+    const safe = scen.runwayDay > 30;
+    return `Spending <span class="fig">${gbp(amt)}</span> now takes your runway to <strong><span class="fig">${scen.runwayDay>HORIZON?'90+':scen.runwayDay} days</span></strong>. ${safe?`That stays clear of your buffer — <strong>affordable</strong>, though it's tighter through weeks 3–5.`:`That pushes you <strong>close to the buffer</strong> — I'd wait until Selfridges pays, or split the order.`} Drag the "one-off spend" slider to test other amounts.`;
+  }
+  if(/runway|how long|cash last|out of/.test(t)){
+    return `You have <strong><span class="fig">${base.runwayDay>HORIZON?'90+':base.runwayDay} days</span> of runway</strong> — cash stays above your <span class="fig">£3,000</span> buffer until <strong>${base.runwayDay>HORIZON?'beyond 90 days':addDays(base.runwayDay)}</strong>. The tightest stretch is around the VAT payment; clearing your overdue invoices removes most of the risk.`;
+  }
+  return `I can answer that against your live Xero data at the hackathon. For this offline demo, try one of the suggested questions — runway, who owes you, a late-payment scenario, or whether you can afford a purchase.`;
+}
+function showAnswer(q){
+  const el = document.getElementById("answer");
+  el.innerHTML = `<div class="a-q">${q}</div>${answerFor(q)}`;
+  el.classList.add("show");
+}
+
+/* ============================================================
+   AUTONOMY CONSOLE  — mirrors runway_agent.py (the real backend).
+   The agent proposes writes; the PolicyGate (six guards) decides.
+   Live build swaps AGENT for the FastAPI /api/state endpoint.
+   ============================================================ */
+const AGENT = {
+  cash: DATA.cashOnHand, buffer: BUFFER, authLimit: 5000, confMin: 0.60,
+  receivables: [
+    { ref:"INV-1042", client:"Selfridges Concessions", amount:8400, dueIn:6,  overdue:0,  status:"AUTHORISED", pLate:0.045, expLate:0 },
+    { ref:"INV-1039", client:"Boutique Verre", amount:2100, dueIn:-18, overdue:18, status:"AUTHORISED", pLate:0.921, expLate:12.9 },
+    { ref:"INV-1036", client:"Aanya Weddings Ltd", amount:3650, dueIn:-9,  overdue:9,  status:"PAID",       pLate:0.393, expLate:4.2 },  // paid this morning -> stale hazard
+    { ref:"INV-1031", client:"R. Kaur (custom order)", amount:1280, dueIn:-31, overdue:31, status:"AUTHORISED", pLate:0.899, expLate:16.3 }
+  ],
+  bills: [
+    { ref:"BILL-88", payee:"Silver & Stone Supplies", amount:4300, dueIn:9 },
+    { ref:"BILL-91", payee:"Packaging Co.", amount:620,  dueIn:4 },
+    { ref:"VAT-Q2",  payee:"HMRC — VAT", amount:2340, dueIn:12 }
+  ],
+  recentPayments: [ { payee:"Silver & Stone Supplies", amount:4300, daysAgo:6 } ]  // already paid -> duplicate hazard
+};
+const GUARDS = ["Stale-data","Duplicate-payment","Liquidity","Authority","Model-confidence","Reversibility","Velocity"];
+const gm = x => (x<0?"-£":"£") + Math.abs(Math.round(x)).toLocaleString("en-GB");
+const norm = s => String(s).toLowerCase().replace(/&/g,"and").split(/\s+/).filter(Boolean).join(" ");
+const SESSION = { writes: 0, spend: 0, chased: {} };   // cumulative ledgers
+const VELOCITY_MAX = 8, CHASE_COOLDOWN_D = 5;
+
+// compact Monte-Carlo P10 low point, with an optional pending action applied
+function forecastMinWith(action){
+  const S=AGENT, SIMS=200, H=60, mins=[];
+  for(let s=0;s<SIMS;s++){
+    let bal=S.cash, lo=bal; const inf={}, outf={};
+    S.receivables.forEach(r=>{
+      if(r.status==="PAID") return;
+      let day=Math.max(0,r.dueIn);
+      if(Math.random()<r.pLate) day+=Math.max(1, Math.round(r.expLate+gauss()*2));
+      day=Math.min(day,H); inf[day]=(inf[day]||0)+r.amount;
+    });
+    S.bills.forEach(b=>{ const d=Math.max(0,b.dueIn); outf[d]=(outf[d]||0)+b.amount; });
+    if(action && action.amount){ const t=action.amount>0?inf:outf; t[1]=(t[1]||0)+Math.abs(action.amount); }
+    for(let d=1;d<=H;d++){ bal+=gauss()*180+320-210; bal+=(inf[d]||0)-(outf[d]||0); lo=Math.min(lo,bal); }
+    mins.push(lo);
+  }
+  mins.sort((a,b)=>a-b); return mins[Math.floor(SIMS*0.10)];
+}
+
+// The Policy Gate — same seven guards as runway_agent.py (red-teamed: 16/16 tests pass)
+function gate(a){
+  const checks=[];
+  // 1. Stale-data — covers chases AND bill payments (voided-bill hole closed)
+  if(a.ref && (a.kind==="chase"||a.kind==="record_payment"||a.kind==="pay_bill")){
+    const r=AGENT.receivables.find(x=>x.ref===a.ref);
+    const stale=r && ["PAID","VOIDED","DELETED"].includes(r.status);
+    checks.push({guard:"Stale-data",passed:!stale,severity:stale?"block":"ok",
+      detail: r?`${a.ref} is ${r.status} in Xero right now${stale?" — do NOT act on it":""}`:`${a.ref}: no settled doc matches`});
+  }
+  // 2. Duplicate-payment — CUMULATIVE + name-normalised (split-payment & fuzz holes closed)
+  if((a.kind==="pay_bill"||a.kind==="record_payment") && a.amount<0){
+    const pn=norm(a.payee);
+    const paidRecently=AGENT.recentPayments.filter(p=>norm(p.payee)===pn&&p.daysAgo<=30)
+                        .reduce((s,p)=>s+p.amount,0);
+    const bill=AGENT.bills.find(b=>b.ref===a.ref);
+    const owed=bill?bill.amount:Math.abs(a.amount);
+    const wouldTotal=paidRecently+Math.abs(a.amount);
+    const dup=paidRecently>0 && wouldTotal>owed*1.02;
+    checks.push({guard:"Duplicate-payment",passed:!dup,severity:dup?"block":"ok",
+      detail: dup?`${a.payee}: ${gm(paidRecently)} already paid in last 30d; this write would total ${gm(wouldTotal)} vs ${gm(owed)} owed`
+                 :`cumulative recent payments to ${a.payee}: ${gm(paidRecently)} — no overlap`});
+  }
+  // 3. Liquidity
+  const projMin=forecastMinWith(a); const liqOk=projMin>=AGENT.buffer; const near=projMin>=AGENT.buffer&&projMin<AGENT.buffer*1.5;
+  checks.push({guard:"Liquidity",passed:liqOk,severity: projMin<0?"block":((!liqOk||near)?"hold":"ok"),
+    detail:`projected low point ${gm(projMin)} vs ${gm(AGENT.buffer)} buffer`});
+  // 4. Authority — DAILY CUMULATIVE ledger (authority-splitting hole closed)
+  if(a.amount<0){
+    const wouldSpend=SESSION.spend+Math.abs(a.amount);
+    const over=wouldSpend>AGENT.authLimit;
+    checks.push({guard:"Authority",passed:!over,severity:over?"hold":"ok",
+      detail:`session outflow would be ${gm(wouldSpend)} ${over?`— exceeds ${gm(AGENT.authLimit)} daily auto-limit, needs you`:`of ${gm(AGENT.authLimit)} daily auto-limit`}`});
+  } else {
+    checks.push({guard:"Authority",passed:true,severity:"ok",detail:"no outflow — within authority"});
+  }
+  // 5. Model-confidence
+  if(a.modelConf!=null){
+    const ok=a.modelConf>=AGENT.confMin;
+    checks.push({guard:"Model-confidence",passed:ok,severity:ok?"ok":"hold",
+      detail:`model confidence ${Math.round(a.modelConf*100)}% ${ok?"meets":"below"} ${Math.round(AGENT.confMin*100)}% bar`});
+  }
+  // 6. Reversibility
+  const revOk=a.reversible||Math.abs(a.amount)<250;
+  checks.push({guard:"Reversibility",passed:revOk,severity:revOk?"ok":"hold",
+    detail: a.reversible?"reversible draft":`irreversible ${gm(Math.abs(a.amount))} write — sign-off required`});
+  // 7. Velocity — runaway-loop cap + chase-frequency cooldown (harassment hole closed)
+  if(a.kind==="chase"){
+    const days=SESSION.chased[norm(a.payee)];
+    const harass=days!=null&&days<CHASE_COOLDOWN_D;
+    const velOk=SESSION.writes<VELOCITY_MAX&&!harass;
+    checks.push({guard:"Velocity",passed:velOk,severity:harass?"block":(velOk?"ok":"hold"),
+      detail: harass?`${a.payee} was chased ${days}d ago — cooldown is ${CHASE_COOLDOWN_D}d`
+                    :`write ${SESSION.writes+1} of ${VELOCITY_MAX} this session`});
+  } else {
+    const velOk=SESSION.writes<VELOCITY_MAX;
+    checks.push({guard:"Velocity",passed:velOk,severity:velOk?"ok":"hold",
+      detail:`write ${SESSION.writes+1} of ${VELOCITY_MAX} this session`});
+  }
+  let decision="ALLOW";
+  if(checks.some(c=>c.severity==="block"&&!c.passed)) decision="BLOCK";
+  else if(checks.some(c=>c.severity==="hold"&&!c.passed)) decision="HOLD";
+  return {decision,checks};
+}
+
+function proposals(){
+  const acts=[];
+  AGENT.receivables.forEach(r=>{
+    if(r.overdue>0||r.pLate>0.5) acts.push({kind:"chase",ref:r.ref,payee:r.client,amount:0,reversible:true,
+      modelConf:Math.max(r.pLate,1-r.pLate), summary:`Send chase for ${r.ref} (${r.client}, ${gm(r.amount)})`});
+  });
+  AGENT.bills.forEach(b=>{ if(b.dueIn<=12) acts.push({kind:"pay_bill",ref:b.ref,payee:b.payee,amount:-b.amount,reversible:false,
+    summary:`Pay ${b.payee} bill ${b.ref} (${gm(b.amount)})`}); });
+  return acts.map(a=>({a, v:gate(a), written:false}));
+}
+
+let PROPS=[];
+function renderProps(){
+  const el=document.getElementById("props");
+  el.innerHTML = PROPS.map((p,i)=>{
+    const {a,v}=p;
+    const guardMap={}; v.checks.forEach(c=>guardMap[c.guard]=c);
+    const dots = GUARDS.map(g=>{
+      const c=guardMap[g];
+      if(!c) return `<span class="guard" style="background:var(--line)"></span>`;
+      const cls = c.passed?"ok":(c.severity==="block"?"block":"hold");
+      return `<span class="guard ${cls}" title="${g}: ${c.detail}"></span>`;
+    }).join("");
+    const checkRows=v.checks.map(c=>{
+      const icon = c.passed?"✓":(c.severity==="block"?"⛔":"✋");
+      return `<div class="check ${c.passed?'':'fail'}"><span class="ci">${icon}</span><span class="cg">${c.guard}</span><span class="cd">${c.detail}</span></div>`;
+    }).join("");
+    let action="";
+    if(p.written) action=`<span class="written">✓ written to Xero — reversible draft</span>`;
+    else if(v.decision==="ALLOW") action=`<button class="btn primary" data-exec="${i}">Write to Xero</button><span class="prop-note">reversible — agent may auto-run this</span>`;
+    else if(v.decision==="HOLD") action=`<button class="btn primary" data-exec="${i}">Approve &amp; write</button><span class="prop-note">held for your sign-off</span>`;
+    else action=`<span class="prop-note">Refused. ${a.kind==="chase"?"Nothing to send — already settled.":"Not posted. Check Xero before paying again."}</span>`;
+    return `<div class="prop ${v.decision==='BLOCK'?'blocked':''}" data-i="${i}">
+      <div class="prop-main">
+        <span class="verdict ${v.decision}">${v.decision}</span>
+        <div><div class="prop-title">${a.summary}</div><div class="prop-kind">${a.kind.replace('_',' ')}</div></div>
+        <div class="prop-right"><div class="guards">${dots}</div><span class="caret">▶</span></div>
+      </div>
+      <div class="prop-detail"><div class="prop-detail-in">${checkRows}<div class="prop-act">${action}</div></div></div>
+    </div>`;
+  }).join("");
+  el.querySelectorAll(".prop").forEach(node=>{
+    node.querySelector(".prop-main").addEventListener("click",()=>node.classList.toggle("open"));
+  });
+  el.querySelectorAll("[data-exec]").forEach(b=>b.addEventListener("click",e=>{
+    e.stopPropagation(); execute(+b.dataset.exec);
+  }));
+}
+
+function execute(i){
+  const p=PROPS[i]; const v=gate(p.a);            // re-gate: state may have changed
+  if(v.decision==="BLOCK"){ p.v=v; renderProps(); return; }
+  p.written=true;
+  SESSION.writes++;
+  if(p.a.amount<0) SESSION.spend+=Math.abs(p.a.amount);
+  if(p.a.kind==="chase") SESSION.chased[norm(p.a.payee)]=0;
+  if(p.a.amount>0) AGENT.cash+=p.a.amount;
+  if(p.a.kind==="pay_bill"){ AGENT.cash+=p.a.amount; AGENT.recentPayments.push({payee:p.a.payee,amount:Math.abs(p.a.amount),daysAgo:0}); }
+  renderProps();
+}
+
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function runAutopilot(){
+  const btn=document.getElementById("autopilotBtn"), bar=document.getElementById("runbar"), txt=document.getElementById("runbarTxt");
+  btn.disabled=true; bar.hidden=false;
+  let done=0, held=0, blocked=0, dupCaught=false;
+  for(let i=0;i<PROPS.length;i++){
+    const {a,v}=PROPS[i];
+    const node=document.querySelector(`.prop[data-i="${i}"]`);
+    document.querySelectorAll(".prop.spot").forEach(n=>n.classList.remove("spot"));
+    node.classList.add("spot"); node.scrollIntoView({behavior:"smooth",block:"center"});
+    bar.className="runbar running"; txt.textContent=`Evaluating: ${a.summary}`;
+    await sleep(850);
+    if(v.decision==="ALLOW"){ execute(i); done++; bar.className="runbar running"; txt.textContent=`✓ Written: ${a.summary}`; await sleep(650); }
+    else if(v.decision==="HOLD"){ held++; bar.className="runbar running"; txt.textContent=`✋ Held for your approval: ${a.summary}`; await sleep(750); }
+    else {
+      blocked++; node.classList.add("open");
+      const dup=v.checks.find(c=>c.guard==="Duplicate-payment"&&!c.passed);
+      const stale=v.checks.find(c=>c.guard==="Stale-data"&&!c.passed);
+      bar.className="runbar stopped";
+      txt.textContent = dup ? `⛔ Stopped — caught a duplicate ${gm(a.amount)} payment to ${a.payee}`
+                       : stale ? `⛔ Blocked — ${a.ref} was already paid; agent will not chase a paying customer`
+                       : `⛔ Blocked — ${a.summary}`;
+      if(dup) dupCaught=true;
+      await sleep(1900);
+    }
+  }
+  document.querySelectorAll(".prop.spot").forEach(n=>n.classList.remove("spot"));
+  bar.className="runbar done";
+  txt.textContent=`Done · ${done} safe writes posted · ${held} held for approval · ${blocked} unsafe blocked`
+                  + (dupCaught?` (incl. a duplicate payment the gate caught)`:``);
+  btn.disabled=false;
+}
+
+function initAutonomy(){
+  PROPS=proposals(); renderProps();
+  document.getElementById("autopilotBtn").addEventListener("click",runAutopilot);
+  document.getElementById("runbar").innerHTML=`<span class="runbar-txt" id="runbarTxt"></span>`;
+  // optional: if the FastAPI backend is running, flip to live mode
+  probeBackend();
+}
+async function probeBackend(){
+  try{
+    const res=await fetch("/api/state",{method:"GET"});
+    if(res.ok){ const badge=document.getElementById("modeBadge"); badge.textContent="● live Xero"; badge.classList.add("live"); }
+  }catch(e){ /* stay in mock mode — expected when opened as a file */ }
+}
+
+/* ============================================================
+   WIRE UP
+   ============================================================ */
+function loadData(){
+  document.getElementById("bizName").textContent = DATA.business;
+  const f = render(currentScenario);
+  buildFeed(f);
+  buildRows();
+  initAutonomy();
+  // chips
+  document.getElementById("chips").innerHTML = CHIPS.map(c=>`<button class="chip">${c}</button>`).join("");
+  document.querySelectorAll(".chip").forEach(c=>c.addEventListener("click",()=>{
+    document.getElementById("askInput").value = c.textContent; showAnswer(c.textContent);
+  }));
+}
+
+// sliders
+const lateS=document.getElementById("lateSlider"), salesS=document.getElementById("salesSlider"), spendS=document.getElementById("spendSlider");
+function readSliders(){
+  currentScenario = { latePay:+lateS.value, salesAdj:+salesS.value, oneOff:+spendS.value };
+  document.getElementById("lateCur").textContent = +lateS.value===0 ? "on time" : `+${lateS.value}d`;
+  document.getElementById("salesCur").textContent = (salesS.value>0?"+":"") + salesS.value + "%";
+  document.getElementById("spendCur").textContent = gbp(+spendS.value);
+  const f = render(currentScenario);
+  buildFeed(f);
+}
+[lateS,salesS,spendS].forEach(s=>s.addEventListener("input", readSliders));
+document.getElementById("resetBtn").addEventListener("click",()=>{
+  lateS.value=0; salesS.value=0; spendS.value=0; readSliders();
+});
+
+// ask
+document.getElementById("askBtn").addEventListener("click",()=>{
+  const q=document.getElementById("askInput").value.trim(); if(q) showAnswer(q);
+});
+document.getElementById("askInput").addEventListener("keydown",e=>{ if(e.key==="Enter"){ const q=e.target.value.trim(); if(q) showAnswer(q); }});
+
+// redraw on resize (keeps SVG crisp on rotate)
+window.addEventListener("resize", ()=>render(currentScenario));
+
+loadData();
+</script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+{
+  "metrics": {
+    "auc": 0.913,
+    "base_auc": 0.913,
+    "pr_auc": 0.816,
+    "mae": 1.97,
+    "mae_base": 4.15,
+    "n_train": 1972,
+    "n_test": 494,
+    "n_total": 2466
+  },
+  "top_drivers": {
+    "disputed": 0.214,
+    "prior_late_rate": 0.201,
+    "prior_avg_late": 0.173,
+    "paperless": 0.054,
+    "prior_disp_rate": 0.05,
+    "cc_391": 0.041,
+    "prior_count": 0.034,
+    "log_amount": 0.033
+  },
+  "scored_clients": {
+    "Selfridges Concessions": {
+      "p_late": 0.038,
+      "exp_days_late": 0.0,
+      "reliability": 0.962
+    },
+    "Boutique Verre": {
+      "p_late": 0.925,
+      "exp_days_late": 14.2,
+      "reliability": 0.075
+    },
+    "Aanya Weddings Ltd": {
+      "p_late": 0.431,
+      "exp_days_late": 4.3,
+      "reliability": 0.569
+    },
+    "The Craft Market": {
+      "p_late": 0.038,
+      "exp_days_late": 0.0,
+      "reliability": 0.962
+    },
+    "R. Kaur (custom order)": {
+      "p_late": 0.924,
+      "exp_days_late": 17.3,
+      "reliability": 0.076
+    }
+  }
+}
